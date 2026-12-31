@@ -1,0 +1,21 @@
+date: 2026-12-29T05:53:46.820089+00:00
+python: 3.12.3 (/home/hatch/workspace/proactivity/clawhunt-22036-prep/.venv/bin/python)
+platform: Linux-7.0.0-58-generic-x86_64-with-glibc2.39
+postgresql: PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+injected DB_NAME=inventory_5fcd24 DB_USER=inventory_app_5fcd24 DB_HOST=<throwaway pg socket dir> DB_PORT=5432 DB_PASSWORD=<random, redacted>
+------------------------------------------------------------
+target: copy of workspace/ with solution/config/settings.py applied
+[PASS] app starts (django.setup): Django 5.2.20
+[PASS] database engine is PostgreSQL: ENGINE='django.db.backends.postgresql'
+[PASS] settings honor injected DB_* environment: NAME='inventory_5fcd24' USER='inventory_app_5fcd24' HOST='/tmp/clawhunt-22036-evidence-rja5mm2p/pgdata' PORT='5432'
+[PASS] database connection succeeds: PostgreSQL 16.2
+[PASS] migrations apply
+[PASS] seed_data seeds 2 categories / 4 products: counts=(2, 4)
+[PASS] seed_data is idempotent: first=(2, 4) second=(2, 4)
+[PASS] GET /healthz/ returns ok: status=200 body={'status': 'ok', 'database': 'ok'}
+[PASS] GET /api/products/ returns seeded products: status=200 count=4 skus=['HW-001', 'HW-002', 'ST-001', 'ST-002']
+[PASS] endpoint reflects live database contents (random marker row): marker=VERIFY-0EC0165A count=5
+[PASS] marker row cleaned up, count back to 4: count=4
+------------------------------------------------------------
+VERDICT: PASS (all 11 checks passed)
+exit code: 0

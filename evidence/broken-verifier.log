@@ -1,0 +1,20 @@
+date: 2026-12-29T05:53:46.820089+00:00
+python: 3.12.3 (/home/hatch/workspace/proactivity/clawhunt-22036-prep/.venv/bin/python)
+platform: Linux-7.0.0-58-generic-x86_64-with-glibc2.39
+postgresql: PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+injected DB_NAME=inventory_5fcd24 DB_USER=inventory_app_5fcd24 DB_HOST=<throwaway pg socket dir> DB_PORT=5432 DB_PASSWORD=<random, redacted>
+------------------------------------------------------------
+target: workspace/ (as handed to the candidate)
+[PASS] app starts (django.setup): Django 5.2.20
+[PASS] database engine is PostgreSQL: ENGINE='django.db.backends.postgresql'
+[FAIL] settings honor injected DB_* environment: NAME: settings='postgres' env='inventory_5fcd24'; USER: settings='postgres' env='inventory_app_5fcd24'; PASSWORD: settings=*** env=***; HOST: settings='localhost' env='/tmp/clawhunt-22036-evidence-rja5mm2p/pgdata'
+[FAIL] database connection succeeds: connection failed: connection to server at "127.0.0.1", port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+Multiple connection attempts failed. All failures were:
+- host: 'localhost', port: '5432', hostaddr: '::1': connection failed: connection to server at "::1", port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+- host: 'localhost', port: '5432', hostaddr: '127.0.0.1': connection failed: connection to server at "127.0.0.1", port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+------------------------------------------------------------
+VERDICT: FAIL (2/4 checks failed: settings honor injected DB_* environment, database connection succeeds)
+exit code: 1
