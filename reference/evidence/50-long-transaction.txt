@@ -1,0 +1,68 @@
+演练：50-long-transaction    时间：2026-12-31 06:41:08 +0000    镜像：b5-web:proof
+
+######## 修复前：不限制锁等待与事务空闲时间
+
+持锁请求 25s（后台），随后 12 个更新请求（后台），再访问首页
+
+postgres=# SELECT pid, state, wait_event_type AS wait, round(extract(epoch FROM now()-xact_start)) AS tx_s, pg_blocking_pids(pid) AS blocked_by, left(query, 60) AS query FROM pg_stat_activity WHERE application_name='b5-web' AND (state <> 'idle') ORDER BY xact_start LIMIT 4
+ pid |        state        |  wait  | tx_s | blocked_by |                             query                              
+-----+---------------------+--------+------+------------+----------------------------------------------------------------
+  85 | idle in transaction | Client |    5 | {}         | SELECT "assets_department"."id", "assets_department"."code",
+  88 | active              | Lock   |    2 | {85}       | UPDATE "assets_department" SET "name" = '演练' WHERE "assets_d
+  78 | active              | Lock   |    2 | {88}       | UPDATE "assets_department" SET "name" = '演练' WHERE "assets_d
+  90 | active              | Lock   |    2 | {88,78}    | UPDATE "assets_department" SET "name" = '演练' WHERE "assets_d
+(4 rows)
+
+
+postgres=# SELECT count(*) FILTER (WHERE wait_event_type='Lock') AS waiting_lock FROM pg_stat_activity
+ waiting_lock 
+--------------
+            9
+(1 row)
+
+
+$ load.py http://nginx/ -n 5 -c 5
+请求 5 并发 5 | 状态码 200:5 | p50 19.87s p95 19.87s 最大 19.87s | 总耗时 19.9s
+
+持锁请求：
+请求 1 并发 1 | 状态码 200:1 | p50 25.02s p95 25.02s 最大 25.02s | 总耗时 25.0s
+更新请求：
+请求 12 并发 12 | 状态码 200:12 | p50 22.02s p95 22.02s 最大 22.02s | 总耗时 22.0s
+
+$ docker compose logs db | grep -E "still waiting for"
+2026-12-31 14:41:28.602 CST [93] app=b5-web user=b5_app LOG:  process 93 still waiting for ExclusiveLock on tuple (0,1) of relation 16547 of database 16385 after 9999.980 ms
+
+######## 修复后：lock_timeout=3s，idle_in_transaction_session_timeout=10s
+
+持锁请求 25s（后台），随后 12 个更新请求（后台），再访问首页
+
+postgres=# SELECT pid, state, wait_event_type AS wait, round(extract(epoch FROM now()-xact_start)) AS tx_s, pg_blocking_pids(pid) AS blocked_by, left(query, 60) AS query FROM pg_stat_activity WHERE application_name='b5-web' AND (state <> 'idle') ORDER BY xact_start LIMIT 4
+ pid |        state        |  wait  | tx_s | blocked_by |                             query                              
+-----+---------------------+--------+------+------------+----------------------------------------------------------------
+ 161 | idle in transaction | Client |    5 | {}         | SELECT "assets_department"."id", "assets_department"."code",
+ 160 | active              | Lock   |    2 | {161}      | UPDATE "assets_department" SET "name" = '演练' WHERE "assets_d
+ 170 | active              | Lock   |    2 | {160}      | UPDATE "assets_department" SET "name" = '演练' WHERE "assets_d
+ 171 | active              | Lock   |    2 | {160,170}  | UPDATE "assets_department" SET "name" = '演练' WHERE "assets_d
+(4 rows)
+
+
+postgres=# SELECT count(*) FILTER (WHERE wait_event_type='Lock') AS waiting_lock FROM pg_stat_activity
+ waiting_lock 
+--------------
+            8
+(1 row)
+
+
+$ load.py http://nginx/ -n 5 -c 5
+请求 5 并发 5 | 状态码 200:5 | p50 4.88s p95 4.88s 最大 4.88s | 总耗时 4.9s
+
+持锁请求：
+请求 1 并发 1 | 状态码 500:1 | p50 25.04s p95 25.04s 最大 25.04s | 总耗时 25.0s
+更新请求：
+请求 12 并发 12 | 状态码 200:3 503:9 | p50 3.04s p95 6.99s 最大 6.99s | 总耗时 7.0s
+
+$ docker compose logs web | grep -E "lock timeout"
+{"ts": "2026-12-31T06:41:57.350+00:00", "level": "ERROR", "logger": "ops", "msg": "数据库不可用: canceling statement due to lock timeout", "pid": 8, "request_id": "b8793062ea4e970870c80f5be529cb99", "status_code": 503, "path": "/drill/touch", "method": "GET", "event": "db_unavailable", "exception": "Traceback (most recent call last):\n  File \"/venv/lib/python3.12/site-packages/django/db/backends/utils.py\", li
+
+$ docker compose logs db | grep -E "idle-in-transaction"
+2026-12-31 14:41:58.313 CST [161] app=b5-web user=b5_app FATAL:  terminating connection due to idle-in-transaction timeout

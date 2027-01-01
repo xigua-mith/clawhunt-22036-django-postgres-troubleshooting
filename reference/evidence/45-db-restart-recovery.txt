@@ -1,0 +1,22 @@
+演练：45-db-restart-recovery    时间：2026-12-31 06:40:01 +0000    镜像：b5-web:proof
+
+######## 交付配置：每线程长连接 + CONN_HEALTH_CHECKS
+
+$ load.py http://nginx/drill/sql?s=0.3 -n 60 -c 12
+请求 60 并发 12 | 状态码 200:60 | p50 0.31s p95 0.62s 最大 0.63s | 总耗时 2.1s
+
+第 2 秒重启数据库，持续探测 25 秒：
+探测 83 次，异常或变慢 0 次  
+
+######## 对照：进程内连接池，每 worker 上限 4
+
+$ load.py http://nginx/drill/sql?s=0.3 -n 60 -c 12
+请求 60 并发 12 | 状态码 200:60 | p50 0.31s p95 0.64s 最大 0.65s | 总耗时 2.2s
+
+第 2 秒重启数据库，持续探测 25 秒：
+探测 34 次，异常或变慢 3 次  第2.1秒:503(耗时5.0s)  第8.0秒:503(耗时5.0s)  第13.9秒:503(耗时5.0s)
+
+$ docker compose logs web | grep -E "couldn't get a connection"
+{"ts": "2026-12-31T06:40:49.946+00:00", "level": "ERROR", "logger": "ops", "msg": "healthz 数据库检查失败: couldn't get a connection after 5.00 sec", "pid": 9, "request_id": "fa1a7855aef04e9fbedad57dbeed0b07", "event": "healthz_db_failed"}
+{"ts": "2026-12-31T06:40:55.852+00:00", "level": "ERROR", "logger": "ops", "msg": "healthz 数据库检查失败: couldn't get a connection after 5.00 sec", "pid": 7, "request_id": "be1a258530d1496f882aa3c034e7eb89", "event": "healthz_db_failed"}
+{"ts": "2026-12-31T06:41:01.759+00:00", "level": "ERROR", "logger": "ops", "msg": "healthz 数据库检查失败: couldn't get a connection after 5.00 sec", "pid": 8, "request_id": "185f98c32b434d93b895ca3515ac4f33", "event": "healthz_db_failed"}

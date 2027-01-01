@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>资产登记</title>
+  <link rel="stylesheet" href="{% static 'assets/site.css' %}">
+</head>
+<body>
+  <main>
+    <h1>资产登记</h1>
+    <p>共 {{ total }} 件资产，版本 {{ version }}。<a href="{% url 'admin:index' %}">进入管理后台</a></p>
+    <table>
+      <thead><tr><th>编号</th><th>名称</th><th>部门</th><th>状态</th></tr></thead>
+      <tbody>
+      {% for asset in assets %}
+        <tr><td>{{ asset.tag }}</td><td>{{ asset.name }}</td><td>{{ asset.department.name }}</td><td>{{ asset.get_status_display }}</td></tr>
+      {% empty %}
+        <tr><td colspan="4">暂无数据</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

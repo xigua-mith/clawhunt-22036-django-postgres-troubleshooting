@@ -1,0 +1,167 @@
+演练：90-acceptance    时间：2026-12-31 06:43:39 +0000    镜像：b5-web:proof
+
+######## 1. 干净环境首次部署
+$ bash scripts/init-env.sh
+已生成 .env（权限 600，密钥为随机值）
+$ bash scripts/deploy.sh acc1
+==> 构建 b5-web:acc1（上一个成功版本：无）
+==> 启动数据库
+==> 检查迁移：不允许存在冲突或遗漏
+No changes detected
+==> 迁移并启动服务
+通过 200 /livez
+通过 200 /healthz
+通过 200 /
+通过 200 /api/assets/
+通过 200 /api/stats/
+通过 200 /admin/login/
+通过 200 /static/assets/site.b1386a4dbc57.css
+通过 404 /protected-media/x
+healthz: {"status": "ok", "db": "ok", "db_ms": 0.3, "version": "acc1"}
+==> 部署完成：acc1
+SERVICE   STATUS                     PORTS
+db        Up 6 seconds (healthy)     5432/tcp
+nginx     Up 1 second (healthy)      127.0.0.1:18081->80/tcp
+release   Exited (0) 3 seconds ago   
+web       Up 3 seconds (healthy)     8000/tcp
+资产总数: 20
+
+######## 2. 单元测试
+Found 9 test(s).
+Ran 9 tests in 0.160s
+OK
+
+######## 3. 附件鉴权与错误聚合占位
+未登录访问附件: 302
+绕过鉴权直接访问 /protected-media/: 404
+登录: 302
+登录后访问附件: 200 text/plain nosniff b'hello'
+错误聚合接收端收到: [('/api/1/envelope/', 1973)]
+
+######## 4. 用同一个请求 ID 串起 Nginx 与应用日志
+响应头 X-Request-ID: f2727fe06ff2ab72bf0627ab3e06d8eb
+{"ts":"[31/Dec/2026:14:43:50 +0800]","logger":"gunicorn.access","request_id":"f2727fe06ff2ab72bf0627ab3e06d8eb","method":"GET","path":"/api/assets/","status":200,"duration_us":15032,"pid":"<8>"}
+{"ts":"2026-12-31T06:43:50+00:00","logger":"nginx.access","request_id":"f2727fe06ff2ab72bf0627ab3e06d8eb","client":"172.19.0.1","method":"GET","uri":"/api/assets/","status":200,"request_time":0.016,"upstream_addr":"172.19.0.3:8000","upstream_status":"200","upstream_connect_time":"0.000","upstream_response_time":"0.016"}
+
+######## 5. 升级到 acc2（新增字段），同时每 0.1 秒探测一次，测量中断时长
+==> 构建 b5-web:acc2（上一个成功版本：acc1）
+==> 启动数据库
+==> 检查迁移：不允许存在冲突或遗漏
+No changes detected
+==> 备份数据库
+backups/20261231-064352-before-acc2.dump
+==> 迁移并启动服务
+通过 200 /livez
+通过 200 /healthz
+通过 200 /
+通过 200 /api/assets/
+通过 200 /api/stats/
+通过 200 /api/assets/20/
+通过 200 /admin/login/
+通过 200 /static/assets/site.b1386a4dbc57.css
+通过 404 /protected-media/x
+healthz: {"status": "ok", "db": "ok", "db_ms": 0.3, "version": "acc2"}
+==> 部署完成：acc2
+探测 33 次，失败 3 次，中断约 0.2 秒，状态码: 000×1 502×2
+audit_code 列数: 1
+
+######## 6. 只回滚代码：新列保留，旧代码仍可读写
+==> 切换镜像 acc2 → acc1
+通过 200 /livez
+通过 200 /healthz
+通过 200 /
+通过 200 /api/assets/
+通过 200 /api/stats/
+通过 200 /api/assets/20/
+通过 200 /admin/login/
+通过 200 /static/assets/site.b1386a4dbc57.css
+通过 404 /protected-media/x
+healthz: {"status": "ok", "db": "ok", "db_ms": 0.3, "version": "acc1"}
+==> 回滚完成：acc1
+audit_code 列数: 1
+旧代码写入成功: 21
+
+######## 7. 前滚到 acc2，再连同数据库迁移一起回滚
+healthz: {"status": "ok", "db": "ok", "db_ms": 0.5, "version": "acc2"}
+==> 回滚完成：acc2
+==> 停止 web 与 nginx，备份数据库
+backups/20261231-064405-before-rollback-acc1.dump
+==> 迁移 admin 退回到 0003_logentry_add_action_flag_choices
+Operations to perform:
+  Target specific migration: 0003_logentry_add_action_flag_choices, from admin
+Running migrations:
+  No migrations to apply.
+==> 迁移 assets 退回到 0006_merge_assets
+Operations to perform:
+  Target specific migration: 0006_merge_assets, from assets
+Running migrations:
+  Rendering model states... DONE
+  Unapplying assets.0007_asset_audit_code... OK
+==> 迁移 auth 退回到 0012_alter_user_first_name_max_length
+Operations to perform:
+  Target specific migration: 0012_alter_user_first_name_max_length, from auth
+Running migrations:
+  No migrations to apply.
+==> 迁移 contenttypes 退回到 0002_remove_content_type_name
+Operations to perform:
+  Target specific migration: 0002_remove_content_type_name, from contenttypes
+Running migrations:
+  No migrations to apply.
+==> 迁移 sessions 退回到 0001_initial
+Operations to perform:
+  Target specific migration: 0001_initial, from sessions
+Running migrations:
+  No migrations to apply.
+==> 切换镜像 acc2 → acc1
+通过 200 /livez
+通过 200 /healthz
+通过 200 /
+通过 200 /api/assets/
+通过 200 /api/stats/
+通过 200 /api/assets/21/
+通过 200 /admin/login/
+通过 200 /static/assets/site.b1386a4dbc57.css
+通过 404 /protected-media/x
+healthz: {"status": "ok", "db": "ok", "db_ms": 0.4, "version": "acc1"}
+==> 回滚完成：acc1
+audit_code 列数: 0
+
+######## 8. 有迁移冲突的版本 acc3 会被拦下，线上不受影响
+==> 构建 b5-web:acc3（上一个成功版本：acc1）
+==> 启动数据库
+==> 检查迁移：不允许存在冲突或遗漏
+CommandError: Conflicting migrations detected; multiple leaf nodes in the migration graph: (0007_asset_audit_code, 0007_asset_service_note in assets).
+To fix them run 'python manage.py makemigrations --merge'
+错误：迁移检查未通过，线上服务未受影响。处理方法见 docs/migrations.md
+{"status": "ok", "db": "ok", "db_ms": 0.3, "version": "acc1"}
+
+######## 9. 误删数据后从备份恢复
+资产数: 21
+备份：backups/20261231-064415-demo.dump
+DELETE 21
+资产数: 0
+==> 停止 web 与 nginx
+==> 先备份当前状态，以防恢复错文件
+backups/20261231-064416-before-restore.dump
+==> 重建数据库并恢复
+DROP DATABASE
+CREATE DATABASE
+==> 启动服务
+通过 200 /livez
+通过 200 /healthz
+通过 200 /
+通过 200 /api/assets/
+通过 200 /api/stats/
+通过 200 /api/assets/21/
+通过 200 /admin/login/
+通过 200 /static/assets/site.b1386a4dbc57.css
+通过 404 /protected-media/x
+healthz: {"status": "ok", "db": "ok", "db_ms": 0.3, "version": "acc1"}
+资产数: 21
+
+######## 10. 密钥检查
+三个密钥均未出现在代码、镜像历史、镜像配置或日志中；数据库语句统计中也没有应用密码
+镜像内不存在 /app/.env
+空值已拒绝 DJANGO_SECRET_KEY
+空值已拒绝 DB_PASSWORD
+空值已拒绝 POSTGRES_PASSWORD

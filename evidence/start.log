@@ -1,0 +1,51 @@
+已生成 .env（权限 600，密钥为随机值）
+
+==> 构建 b5-web:b5-v1（上一个成功版本：无）
+
+==> 启动数据库
+
+==> 检查迁移：不允许存在冲突或遗漏
+No changes detected
+
+==> 迁移并启动服务
+通过 200 /livez
+通过 200 /healthz
+通过 200 /
+通过 200 /api/assets/
+通过 200 /api/stats/
+通过 200 /admin/login/
+通过 200 /static/assets/site.b1386a4dbc57.css
+通过 404 /protected-media/x
+healthz: {"status": "ok", "db": "ok", "db_ms": 10.8, "version": "b5-v1"}
+
+==> 部署完成：b5-v1
+NAME           IMAGE                     COMMAND                  SERVICE   CREATED         STATUS                     PORTS
+b5-db-1        postgres:16.16-bookworm   "docker-entrypoint.s…"   db        7 seconds ago   Up 7 seconds (healthy)     5432/tcp
+b5-nginx-1     nginx:1.30.9-trixie       "/docker-entrypoint.…"   nginx     4 seconds ago   Up 1 second (healthy)      127.0.0.1:8080->80/tcp
+b5-release-1   b5-web:b5-v1              "sh -ec 'python mana…"   release   4 seconds ago   Exited (0) 3 seconds ago   
+b5-web-1       b5-web:b5-v1              "gunicorn config.wsg…"   web       4 seconds ago   Up 3 seconds (healthy)     8000/tcp
+127.0.0.1:5432 - accepting connections
+{"status": "ok", "db": "ok", "db_ms": 0.3, "version": "b5-v1"}
+资产总数: 20
+通过 200 /livez
+通过 200 /healthz
+通过 200 /
+通过 200 /api/assets/
+通过 200 /api/stats/
+通过 200 /api/assets/20/
+通过 200 /admin/login/
+通过 200 /static/assets/site.b1386a4dbc57.css
+通过 404 /protected-media/x
+healthz: {"status": "ok", "db": "ok", "db_ms": 0.3, "version": "b5-v1"}
+{"level": "OK", "reasons": [], "usable": 47, "used": 4, "active": 1, "idle": 3, "idle_in_tx": 0, "waiting_lock": 0, "longest_tx_s": 0, "used_pct": 8.5, "web_peak_per_replica": 12}
+No broken requirements found.
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+assets
+ [X] 0001_initial
+ [X] 0002_asset_location_nullable
+ [X] 0003_backfill_asset_location
+ [X] 0004_asset_location_not_null
+ [X] 0005_asset_serial_number
+ [X] 0005_asset_remark
+ [X] 0006_merge_assets

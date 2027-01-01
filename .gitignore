@@ -1,7 +1,12 @@
 .env
+.env.*
+!.env.example
+*.py[cod]
 __pycache__/
-*.pyc
-staticfiles/*
-!staticfiles/.gitkeep
-media/*
-!media/.gitkeep
+.lab/
+.deploy/
+backups/
+wheelhouse/
+*.dump
+*.pem
+*.key

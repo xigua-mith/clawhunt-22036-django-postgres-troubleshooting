@@ -1,0 +1,7 @@
+services:
+  web:
+    environment:
+      DJANGO_ROOT_URLCONF: incident.urls
+    volumes:
+      - ./incident:/app/incident:ro
+

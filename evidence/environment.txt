@@ -1,11 +1,25 @@
-date: 2026-12-29T05:53:46.820089+00:00
-python: 3.12.3 (/home/hatch/workspace/proactivity/clawhunt-22036-prep/.venv/bin/python)
-platform: Linux-7.0.0-58-generic-x86_64-with-glibc2.39
-postgresql: PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
-injected DB_NAME=inventory_5fcd24 DB_USER=inventory_app_5fcd24 DB_HOST=<throwaway pg socket dir> DB_PORT=5432 DB_PASSWORD=<random, redacted>
-------------------------------------------------------------
-django: 5.2.20
-psycopg: 3.3.11
-pgserver: 0.1.4 (evidence harness only, not a task dependency)
-broken workspace verifier exit code: 1 (expected non-zero)
-fixed workspace verifier exit code: 0 (expected 0)
+Thu Dec 31 06:43:47 UTC 2026
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+x86_64
+4
+               total        used        free      shared  buff/cache   available
+Mem:            5925        1183        1598          46        3488        4741
+Docker client 29.10.2 server 29.10.2
+Docker Compose version v5.8.1
+github.com/docker/buildx v0.31.1 a2675950d46b2cb171b23c2015ca44fb88607531
+Python 3.12.3
+[python:3.12.16-slim-trixie] sha256:723f5e668f1236dad0dddf33cafd94cf6761ae91d42885cc04213133fb41d6d9 linux/amd64
+[postgres:16.16-bookworm] sha256:2124713147eba71a96bc8d4ba2614cb30f5ff42da4326afaaaff0f53cfdd5164 linux/amd64
+[nginx:1.30.9-trixie] sha256:91597888b05419df8bf0f92175982d7f35769d86391476948c53a55b476ed3ac linux/amd64
+45b323f140cf35211151344b25541a7221a54ac103353dff0eb9ef3a70817bf9  asgiref-3.14.0-py3-none-any.whl
+7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f  certifi-2026.11.20-py3-none-any.whl
+3b06f7a4843dea6bc14e33daf2044a40dc6df8c2105765ea03a29c64b61be0e0  django-5.2.20-py3-none-any.whl
+378b26b9a38adcf4592f28828233c1716acc55e833ea06bf48719782efaa0d10  gunicorn-27.0.1-py3-none-any.whl
+df7bcaeacddfe33dd05bf8d83b1ea575af3a1f79346f6a675f5f78d32eccc94e  psycopg-3.3.11-py3-none-any.whl
+c90031a8381eab3f9229cf1a2e1926a009c646b8af234789542e994e8473b6e4  psycopg_binary-3.3.11-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+be97c68ac0bf7c9eb95cd9640a5844e0eff3c5151df8805894d8873f30a8cecd  psycopg_pool-3.3.4-py3-none-any.whl
+721a5163207c012748aae4f6fd6a176f52ac4d7aab049d34847722ee339b2a37  sentry_sdk-2.78.0-py3-none-any.whl
+3be5a72d04c873d690d7c6dedd33d6fae2ef82759881ceec02fc2efd0cba564f  sqlparse-0.6.1-py3-none-any.whl
+481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8  typing_extensions-4.16.0-py3-none-any.whl
+0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec  tzdata-2026.6-py2.py3-none-any.whl
+12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435  urllib3-2.8.1-py3-none-any.whl

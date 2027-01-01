@@ -1,0 +1,17 @@
+# 演练专用覆盖文件：独立端口、挂载故障接口、数据库连接上限调小到 20 便于复现。
+services:
+  web:
+    environment:
+      DJANGO_ROOT_URLCONF: drill.urls
+      DJANGO_ALLOWED_HOSTS: "*"
+    volumes:
+      - ./drills/app:/app/drill:ro
+  nginx:
+    ports: !override
+      - "127.0.0.1:${DRILL_PORT:-18080}:80"
+  tools:
+    image: b5-web:${APP_VERSION:-dev}
+    profiles: [tools]
+    entrypoint: ["python", "/drills/load.py"]
+    volumes:
+      - ./drills:/drills:ro

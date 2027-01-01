@@ -1,0 +1,74 @@
+演练：70-migration-order-and-locks    时间：2026-12-31 06:42:28 +0000    镜像：b5-web:proof
+
+######## F7 修复前：同一个迁移里先写数据再改表
+
+$ python manage.py migrate --noinput
+  File "/venv/lib/python3.12/site-packages/django/db/backends/utils.py", line 103, in _execute
+    return self.cursor.execute(sql)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.OperationalError: cannot ALTER TABLE "assets_asset" because it has pending trigger events
+
+PostgreSQL 的 DDL 可回滚，所以失败后没有留下半成品：
+
+postgres=# SELECT (SELECT count(*) FROM assets_asset WHERE tag='MIX-1') AS rows, (SELECT character_maximum_length FROM information_schema.columns WHERE table_name='assets_asset' AND column_name='name') AS name_length
+ rows | name_length 
+------+-------------
+    0 |         200
+(1 row)
+
+
+######## F7 修复后：拆成 0007（数据）与 0008（结构）
+
+$ python manage.py migrate --noinput
+Operations to perform:
+  Apply all migrations: admin, assets, auth, contenttypes, sessions
+Running migrations:
+  Applying assets.0007_add_rows... OK
+  Applying assets.0008_widen_name... OK
+
+$ python manage.py makemigrations --check --dry-run
+No changes detected
+
+回滚同样可行：
+
+$ python manage.py migrate assets 0006_merge_assets
+Operations to perform:
+  Target specific migration: 0006_merge_assets, from assets
+Running migrations:
+  Rendering model states... DONE
+  Unapplying assets.0008_widen_name... OK
+  Unapplying assets.0007_add_rows... OK
+
+######## F8：一个 25 秒的报表查询正在读 assets_asset，此时执行 ALTER TABLE
+
+修复前：迁移不限制等锁时间（为看清影响，web 的 lock_timeout 也关闭）
+迁移等锁期间访问首页：
+
+$ load.py http://nginx/ -n 3 -c 3 --expect 503
+请求 3 并发 3 | 状态码 503:3 | p50 15.03s p95 15.03s 最大 15.03s | 总耗时 15.0s
+迁移结果：  Applying assets.0008_widen_name... OK
+
+$ python manage.py migrate assets 0006_merge_assets
+Operations to perform:
+  Target specific migration: 0006_merge_assets, from assets
+Running migrations:
+  Rendering model states... DONE
+  Unapplying assets.0008_widen_name... OK
+  Unapplying assets.0007_add_rows... OK
+
+修复后：迁移 lock_timeout=5s
+迁移等锁期间访问首页：
+
+$ load.py http://nginx/ -n 3 -c 3 --expect 200
+请求 3 并发 3 | 状态码 200:3 | p50 1.42s p95 1.42s 最大 1.42s | 总耗时 1.4s
+迁移结果：django.db.utils.OperationalError: canceling statement due to lock timeout
+
+报表结束后重试即可成功：
+
+$ python manage.py migrate --noinput
+Operations to perform:
+  Apply all migrations: admin, assets, auth, contenttypes, sessions
+Running migrations:
+  Applying assets.0008_widen_name... OK

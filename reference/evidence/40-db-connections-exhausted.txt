@@ -1,0 +1,88 @@
+演练：40-db-connections-exhausted    时间：2026-12-31 06:39:01 +0000    镜像：b5-web:proof
+
+######## 修复前：2 worker × 16 线程，CONN_MAX_AGE=600，应用使用超级用户；数据库上限 20
+
+$ load.py http://nginx/drill/sql?s=0.5 -n 200 -c 32 --expect 200,503 --require 503
+请求 200 并发 32 | 状态码 200:146 503:54 | p50 0.54s p95 1.03s 最大 1.04s | 总耗时 4.1s
+
+压测已结束，但连接不释放；管理员也登录不进去：
+
+postgres=# SELECT usename, application_name, state, count(*) FROM pg_stat_activity WHERE backend_type='client backend' GROUP BY 1,2,3 ORDER BY 4 DESC
+psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: FATAL:  sorry, too many clients already
+
+$ load.py http://nginx/healthz -n 20 -c 20 --expect 200,503
+请求 20 并发 20 | 状态码 200:13 503:7 | p50 0.01s p95 0.03s 最大 0.03s | 总耗时 0.0s
+
+$ docker compose logs web | grep -E "too many clients|remaining connection slots"
+{"ts": "2026-12-31T06:39:22.006+00:00", "level": "ERROR", "logger": "ops", "msg": "healthz 数据库检查失败: connection failed: connection to server at \"172.19.0.2\", port 5432 failed: FATAL:  sorry, too many clients already", "pid": 7, "request_id": "caa12212325086ff2f22f93aa4294b24", "event": "healthz_db_failed"}
+
+$ docker compose logs db | grep -E "FATAL"
+2026-12-31 14:39:22.004 CST [144] app=[unknown] user=postgres FATAL:  sorry, too many clients already
+2026-12-31 14:39:22.006 CST [145] app=[unknown] user=postgres FATAL:  sorry, too many clients already
+
+此时可以先重启应用：
+
+postgres=# SELECT usename, application_name, state, count(*) FROM pg_stat_activity WHERE backend_type='client backend' GROUP BY 1,2,3 ORDER BY 4 DESC
+ usename  | application_name | state  | count 
+----------+------------------+--------+-------
+ postgres | b5-web           | idle   |     1
+ postgres | psql             | active |     1
+(2 rows)
+
+
+######## 修复后：交付配置（3 worker × 4 线程，最多 12 个连接），同样的压测
+
+$ load.py http://nginx/drill/sql?s=0.5 -n 200 -c 32
+请求 200 并发 32 | 状态码 200:200 | p50 1.02s p95 3.52s 最大 4.02s | 总耗时 12.1s
+
+postgres=# SELECT usename, application_name, state, count(*) FROM pg_stat_activity WHERE backend_type='client backend' GROUP BY 1,2,3 ORDER BY 4 DESC
+ usename  | application_name | state  | count 
+----------+------------------+--------+-------
+ b5_app   | b5-web           | idle   |    12
+ postgres | psql             | active |     1
+(2 rows)
+
+{"level": "WARN", "reasons": ["连接使用率 76.5% >= 70%"], "usable": 17, "used": 13, "active": 1, "idle": 12, "idle_in_tx": 0, "waiting_lock": 0, "longest_tx_s": 0, "used_pct": 76.5, "web_peak_per_replica": 12}
+[退出码 1]
+web 日志中匹配 "too many clients|remaining connection slots" 的行数：0
+
+######## 定位与恢复：故意把线程数调到 10（3 × 10 > 17），应用使用普通账号
+
+0. 刚启动、还没有流量，监控命令已经能指出配置超卖：
+{"level": "WARN", "reasons": ["单副本理论峰值连接数超过数据库可用上限，配置超卖"], "usable": 17, "used": 2, "active": 1, "idle": 1, "idle_in_tx": 0, "waiting_lock": 0, "longest_tx_s": 0, "used_pct": 11.8, "web_peak_per_replica": 30}
+[退出码 1]
+
+1. 压测中，监控命令报 CRIT 并给出数据库的原始报错：
+{"level": "CRIT", "error": "connection failed: connection to server at \"172.19.0.2\", port 5432 failed: FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute"}
+[退出码 2]
+
+2. 应用连接已占满，超级用户仍能登录：
+
+postgres=# SELECT usename, application_name, state, count(*) FROM pg_stat_activity WHERE backend_type='client backend' GROUP BY 1,2,3 ORDER BY 4 DESC
+ usename  | application_name | state  | count 
+----------+------------------+--------+-------
+ b5_app   | b5-web           | active |    11
+ b5_app   | b5-web           | idle   |     6
+ postgres | psql             | active |     1
+(3 rows)
+
+
+$ load.py http://nginx/drill/sql?s=1 -n 90 -c 30 --expect 200,503 --require 503
+请求 90 并发 30 | 状态码 200:62 503:28 | p50 1.03s p95 3.00s 最大 3.01s | 总耗时 5.1s
+
+3. 不重启应用，踢掉空闲连接即可立刻腾出名额：
+
+postgres=# SELECT count(pg_terminate_backend(pid)) AS terminated FROM pg_stat_activity WHERE usename='b5_app' AND state='idle'
+ terminated 
+------------
+         17
+(1 row)
+
+
+$ load.py http://nginx/healthz -n 10 -c 1
+请求 10 并发 1 | 状态码 200:10 | p50 0.01s p95 0.02s 最大 0.02s | 总耗时 0.1s
+
+4. 但只要配置仍然超卖（30 > 17），流量一来还会再次占满，根治办法是改回线程数：
+
+$ load.py http://nginx/drill/sql?s=0.5 -n 60 -c 30 --expect 200,503 --require 503
+请求 60 并发 30 | 状态码 200:17 503:43 | p50 0.04s p95 0.54s 最大 0.55s | 总耗时 0.6s

@@ -1,0 +1,8 @@
+PASS valid rc=0 observed=healthz:
+PASS health rc=1 observed=失败 数据库就绪
+PASS version rc=1 observed=失败 版本未切换
+PASS stats rc=1 observed=失败 统计与列表不一致
+PASS 502-default rc=1 observed=502:5
+PASS 502-expected rc=0 observed=502:5
+PASS 502-required-absent rc=1 observed=缺少 ['503']
+PROBES 7/7

@@ -1,0 +1,32 @@
+B5 #13023 v2 / independent local packaging checks
+2027-01-01T13:17:14+08:00
+Windows / Python 3.12.10 / GNU bash, version 5.3.20(1)-release (x86_64-pc-cygwin)
+Git Bash on Windows. The local python3 command forwards to the same Python interpreter.
+Only local HTTP probes, source parsing and variant construction were executed here.
+The Linux Docker results in evidence/ remain the original run of 2026-12-31.
+
+PASS Python compile 74/74
+PASS bash -n 30/30
+
+verifier/regression.py make_variant (source fixtures, no Docker execution)
+PASS build fixture reference
+PASS build fixture alternative
+PASS build fixture workspace
+PASS build fixture fixed_stats
+PASS build fixture fake_ready
+PASS build fixture no_op_release
+PASS build fixture wrong_media
+PASS build fixture no_rollback
+PASS build fixture unlocked
+PASS build fixture fake_smoke
+
+$ python verifier/probe_tests.py
+PASS valid rc=0 observed=healthz:
+PASS health rc=1 observed=失败 数据库就绪
+PASS version rc=1 observed=失败 版本未切换
+PASS stats rc=1 observed=失败 统计与列表不一致
+PASS 502-default rc=1 observed=502:5
+PASS 502-expected rc=0 observed=502:5
+PASS 502-required-absent rc=1 observed=缺少 ['503']
+PROBES 7/7
+exit=0

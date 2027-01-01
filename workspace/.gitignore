@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+backups/
+.deploy/
+__pycache__/
+*.pyc
+app/staticfiles/
+app/wheelhouse/*.whl
+.lab/
+*.part

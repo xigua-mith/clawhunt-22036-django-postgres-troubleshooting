@@ -1,0 +1,23 @@
+演练：20-keepalive-race-502    时间：2026-12-31 06:33:53 +0000    镜像：b5-web:proof
+
+######## 修复前：Nginx 复用上游长连接，Gunicorn keepalive=2s（默认值）
+
+$ load.py http://nginx/drill/echo -X POST -n 2400 -c 40 --gap 1.95,2.05 --burst --expect 200,502
+请求 2400 并发 40 | 状态码 200:2376 502:24 | p50 0.01s p95 0.03s 最大 0.08s | 总耗时 123.8s
+nginx 日志中匹配 ""status":502" 的行数：24
+
+$ docker compose logs nginx | grep -E "prematurely|reset by peer|Broken pipe"
+2026/12/31 06:35:27 [error] 29#29: *2468 recv() failed (104: Connection reset by peer) while reading response header from upstream, client: 172.19.0.5, server: , request: "POST /drill/echo HTTP/1.1", upstream: "http://172.19.0.3:8000/drill/echo", host: "nginx"
+2026/12/31 06:35:59 [error] 30#30: *3422 recv() failed (104: Connection reset by peer) while reading response header from upstream, client: 172.19.0.5, server: , request: "POST /drill/echo HTTP/1.1", upstream: "http://172.19.0.3:8000/drill/echo", host: "nginx"
+
+$ docker compose logs nginx | grep -E ""status":502"
+{"ts":"2026-12-31T06:35:59+00:00","logger":"nginx.access","request_id":"09328e897066ed80a7c68b6e15a84037","client":"172.19.0.5","method":"POST","uri":"/drill/echo","status":502,"request_time":0.007,"upstream_addr":"172.19.0.3:8000","upstream_status":"502","upstream_connect_time":"0.000","upstream_response_time":"0.000"}
+
+应用侧没有任何对应的错误，这是此类 502 的特征：
+web 日志中匹配 "WORKER TIMEOUT|"level": "ERROR"" 的行数：0
+
+######## 修复后：交付配置，同样的压测
+
+$ load.py http://nginx/drill/echo -X POST -n 2400 -c 40 --gap 1.95,2.05 --burst
+请求 2400 并发 40 | 状态码 200:2400 | p50 0.01s p95 0.03s 最大 0.06s | 总耗时 123.9s
+nginx 日志中匹配 ""status":502" 的行数：0

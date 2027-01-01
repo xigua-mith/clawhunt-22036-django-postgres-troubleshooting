@@ -1,0 +1,26 @@
+演练：30-stale-upstream-502    时间：2026-12-31 06:38:14 +0000    镜像：b5-web:proof
+
+######## 修复前：upstream 块只在启动时解析域名
+请求 5 并发 1 | 状态码 200:5 | p50 0.01s p95 0.04s 最大 0.04s | 总耗时 0.1s
+web 旧 IP：172.19.0.3    新 IP：172.19.0.5
+请求 5 并发 1 | 状态码 502:5 | p50 0.00s p95 0.01s 最大 0.01s | 总耗时 0.0s
+请求 5 并发 1 | 状态码 502:5 | p50 0.00s p95 0.01s 最大 0.01s | 总耗时 0.0s
+请求 5 并发 1 | 状态码 502:5 | p50 0.00s p95 0.01s 最大 0.01s | 总耗时 0.0s
+请求 5 并发 1 | 状态码 502:5 | p50 0.00s p95 0.02s 最大 0.02s | 总耗时 0.0s
+请求 5 并发 1 | 状态码 502:5 | p50 0.00s p95 0.01s 最大 0.01s | 总耗时 0.0s
+
+$ docker compose logs nginx | grep -E "connect\(\) failed|No route|refused|timed out"
+2026/12/31 06:38:37 [error] 32#32: *59 connect() failed (111: Connection refused) while connecting to upstream, client: 172.19.0.6, server: , request: "GET / HTTP/1.1", upstream: "http://172.19.0.3:8000/", host: "nginx"
+2026/12/31 06:38:37 [error] 32#32: *61 connect() failed (111: Connection refused) while connecting to upstream, client: 172.19.0.6, server: , request: "GET / HTTP/1.1", upstream: "http://172.19.0.3:8000/", host: "nginx"
+
+临时恢复手段：nginx -s reload 重新解析
+请求 5 并发 1 | 状态码 200:5 | p50 0.01s p95 0.03s 最大 0.03s | 总耗时 0.1s
+
+######## 修复后：resolver + 变量 proxy_pass，无需任何人工操作
+请求 5 并发 1 | 状态码 200:5 | p50 0.00s p95 0.04s 最大 0.04s | 总耗时 0.1s
+web 旧 IP：172.19.0.3    新 IP：172.19.0.5
+请求 5 并发 1 | 状态码 200:5 | p50 0.00s p95 0.03s 最大 0.03s | 总耗时 0.1s
+请求 5 并发 1 | 状态码 200:5 | p50 0.00s p95 0.02s 最大 0.02s | 总耗时 0.0s
+请求 5 并发 1 | 状态码 200:5 | p50 0.00s p95 0.03s 最大 0.03s | 总耗时 0.1s
+请求 5 并发 1 | 状态码 200:5 | p50 0.01s p95 0.02s 最大 0.02s | 总耗时 0.0s
+请求 5 并发 1 | 状态码 200:5 | p50 0.00s p95 0.01s 最大 0.01s | 总耗时 0.0s

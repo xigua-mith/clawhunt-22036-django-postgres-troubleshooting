@@ -1,0 +1,34 @@
+已生成 .env（权限 600，密钥为随机值）
+{"status": "ok", "db": "ok", "version": "b5case6b1719b163"}
+资产总数: 20
+UPDATE 20
+ status  | count 
+---------+-------
+ in_use  |    12
+ retired |     3
+ spare   |     5
+(3 rows)
+
+{"in_use": 12}
+已启动合成现场 http://127.0.0.1:18082
+CommandError: Conflicting migrations detected; multiple leaf nodes in the migration graph: (0005_asset_remark, 0005_asset_serial_number in assets).
+请求 100 并发 32 | 状态码 200:17 503:83 | p50 0.03s p95 0.68s 最大 0.73s | 总耗时 0.8s
+ usename  | state  | count 
+----------+--------+-------
+ b5_app   | idle   |    17
+ postgres | active |     1
+(2 rows)
+
+{"status": "ok", "db": "ok", "version": "b5case6b1719b163"}
+{"ts": "2026-12-31T06:36:09.522+00:00", "level": "ERROR", "logger": "ops", "msg": "数据库不可用: connection failed: connection to server at \"172.21.0.2\", port 5432 failed: FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute", "pid": 8, "request_id
+web 172.21.0.3 -> 172.21.0.5
+请求 3 并发 1 | 状态码 502:3 | p50 0.00s p95 0.01s 最大 0.01s | 总耗时 0.0s
+2026/12/31 06:36:17 [error] 28#28: *184 connect() failed (111: Connection refused) while connecting to upstream, client: 172.21.0.1, server: _, request: "GET / HTTP/1.1", upstream: "http://172.21.0.3:8000/", host: "127.0.0.1:18082"
+2026/12/31 06:36:17 [notice] 38#38: signal process started
+请求 3 并发 1 | 状态码 200:3 | p50 0.02s p95 0.04s 最大 0.04s | 总耗时 0.1s
+NAME                         IMAGE                     COMMAND                  SERVICE   CREATED          STATUS                      PORTS
+b5case6b1719b163-db-1        postgres:16.16-bookworm   "docker-entrypoint.s…"   db        19 seconds ago   Up 18 seconds (healthy)     5432/tcp
+b5case6b1719b163-nginx-1     nginx:1.30.9-trixie       "/docker-entrypoint.…"   nginx     19 seconds ago   Up 14 seconds (healthy)     127.0.0.1:18082->80/tcp
+b5case6b1719b163-release-1   b5-web:b5case6b1719b163   "sh -ec 'python mana…"   release   19 seconds ago   Exited (0) 15 seconds ago   
+b5case6b1719b163-web-1       b5-web:b5case6b1719b163   "gunicorn config.wsg…"   web       4 seconds ago    Up 4 seconds (healthy)      8000/tcp
+{"status": "ok", "db": "ok", "version": "b5case6b1719b163"}

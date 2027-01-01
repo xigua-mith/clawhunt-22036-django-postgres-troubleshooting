@@ -1,0 +1,18 @@
+---- drills/10-worker-killed-502.sh
+完成
+---- drills/20-keepalive-race-502.sh
+完成
+---- drills/30-stale-upstream-502.sh
+完成
+---- drills/40-db-connections-exhausted.sh
+完成
+---- drills/45-db-restart-recovery.sh
+完成
+---- drills/50-long-transaction.sh
+完成
+---- drills/60-migration-conflict.sh
+完成
+---- drills/70-migration-order-and-locks.sh
+完成
+---- drills/90-acceptance.sh
+完成

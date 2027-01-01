@@ -1,0 +1,14 @@
+错误：同一目录已有部署、回滚或恢复在执行
+错误：版本 b5-v1 已部署过，不能覆盖。请换一个版本号；要切回旧版本用 scripts/rollback.sh
+错误：没有成功部署记录
+错误：备份文件不存在或为空：nowhere
+通过 200 /livez
+通过 200 /healthz
+通过 200 /
+通过 200 /api/assets/
+通过 200 /api/stats/
+通过 200 /api/assets/20/
+通过 200 /admin/login/
+通过 200 /static/assets/site.b1386a4dbc57.css
+通过 404 /protected-media/x
+healthz: {"status": "ok", "db": "ok", "db_ms": 0.4, "version": "b5-v1"}

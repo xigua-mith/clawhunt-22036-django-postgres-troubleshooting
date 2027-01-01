@@ -1,0 +1,11 @@
+OK reference expected=PASS observed=PASS rc=0
+OK workspace expected=DEPLOY observed=DEPLOY rc=1
+OK alternative expected=PASS observed=PASS rc=0
+OK fixed_stats expected=DATA observed=DATA rc=1
+OK no_op_release expected=DEPLOY observed=DEPLOY rc=1
+OK wrong_media expected=DEPLOY observed=DEPLOY rc=1
+OK fake_ready expected=SATURATION observed=SATURATION rc=1
+OK unlocked expected=CONFIG observed=CONFIG rc=1
+OK fake_smoke expected=SATURATION observed=SATURATION rc=1
+OK no_rollback expected=ROLLBACK observed=ROLLBACK rc=1
+REGRESSION 10/10

@@ -1,0 +1,157 @@
+演练：60-migration-conflict    时间：2026-12-31 06:42:14 +0000    镜像：b5-web:proof
+
+$ python manage.py migrate --noinput
+  Applying assets.0006_merge_assets... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying sessions.0001_initial... OK
+
+######## 1. 制造冲突：A 分支加 audit_code，B 分支加 service_note，都叫 0007
+
+$ python manage.py migrate --noinput
+CommandError: Conflicting migrations detected; multiple leaf nodes in the migration graph: (0007_asset_audit_code, 0007_asset_service_note in assets).
+To fix them run 'python manage.py makemigrations --merge'
+
+deploy.sh 的检查步骤会在动数据库之前拦下它：
+
+$ python manage.py makemigrations --check --dry-run
+CommandError: Conflicting migrations detected; multiple leaf nodes in the migration graph: (0007_asset_audit_code, 0007_asset_service_note in assets).
+To fix them run 'python manage.py makemigrations --merge'
+
+######## 2. 解决：确认两边改的不是同一个对象，生成合并迁移
+
+$ python manage.py makemigrations assets --merge --noinput
+Merging assets
+  Branch 0007_asset_audit_code
+    + Add field audit_code to asset
+  Branch 0007_asset_service_note
+    + Add field service_note to asset
+
+Created new merge migration /app/assets/migrations/0008_merge_0007_asset_audit_code_0007_asset_service_note.py
+
+$ python manage.py migrate --plan
+Planned operations:
+assets.0007_asset_service_note
+    Add field service_note to asset
+assets.0007_asset_audit_code
+    Add field audit_code to asset
+assets.0008_merge_0007_asset_audit_code_0007_asset_service_note
+
+$ python manage.py migrate --noinput
+Operations to perform:
+  Apply all migrations: admin, assets, auth, contenttypes, sessions
+Running migrations:
+  Applying assets.0007_asset_service_note... OK
+  Applying assets.0007_asset_audit_code... OK
+  Applying assets.0008_merge_0007_asset_audit_code_0007_asset_service_note... OK
+
+$ python manage.py makemigrations --check --dry-run
+No changes detected
+
+$ python manage.py showmigrations assets
+assets
+ [X] 0001_initial
+ [X] 0002_asset_location_nullable
+ [X] 0003_backfill_asset_location
+ [X] 0004_asset_location_not_null
+ [X] 0005_asset_serial_number
+ [X] 0005_asset_remark
+ [X] 0006_merge_assets
+ [X] 0007_asset_service_note
+ [X] 0007_asset_audit_code
+ [X] 0008_merge_0007_asset_audit_code_0007_asset_service_note
+
+postgres=# SELECT column_name FROM information_schema.columns WHERE table_name='assets_asset' AND column_name IN ('audit_code','service_note') ORDER BY 1
+ column_name  
+--------------
+ audit_code
+ service_note
+(2 rows)
+
+
+######## 3. 回滚：退回冲突之前的 0006，两个字段都应消失
+
+$ python manage.py migrate assets 0006_merge_assets
+Operations to perform:
+  Target specific migration: 0006_merge_assets, from assets
+Running migrations:
+  Rendering model states... DONE
+  Unapplying assets.0008_merge_0007_asset_audit_code_0007_asset_service_note... OK
+  Unapplying assets.0007_asset_audit_code... OK
+  Unapplying assets.0007_asset_service_note... OK
+
+postgres=# SELECT column_name FROM information_schema.columns WHERE table_name='assets_asset' AND column_name IN ('audit_code','service_note') ORDER BY 1
+ column_name 
+-------------
+(0 rows)
+
+
+######## 4. 陷阱：两个分支加了同名字段。--merge 能成功，但 migrate 会失败
+
+$ python manage.py makemigrations assets --merge --noinput
+Merging assets
+  Branch 0007_asset_audit_code
+    + Add field audit_code to asset
+  Branch 0007_asset_audit_code_b
+    + Add field audit_code to asset
+
+Created new merge migration /app/assets/migrations/0008_merge_0007_asset_audit_code_0007_asset_audit_code_b.py
+
+$ python manage.py migrate --noinput
+  File "/venv/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/venv/lib/python3.12/site-packages/django/db/backends/utils.py", line 103, in _execute
+    return self.cursor.execute(sql)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.ProgrammingError: column "audit_code" of relation "assets_asset" already exists
+
+两条里的第一条其实已经执行成功并留下记录。先看清状态：
+
+$ python manage.py showmigrations assets
+assets
+ [X] 0001_initial
+ [X] 0002_asset_location_nullable
+ [X] 0003_backfill_asset_location
+ [X] 0004_asset_location_not_null
+ [X] 0005_asset_serial_number
+ [X] 0005_asset_remark
+ [X] 0006_merge_assets
+ [X] 0007_asset_audit_code_b
+ [ ] 0007_asset_audit_code
+ [ ] 0008_merge_0007_asset_audit_code_0007_asset_audit_code_b
+
+解决：趁两份文件都在，先退回分叉点；再删掉重复的 B 与合并迁移，只保留 A
+
+$ python manage.py migrate assets 0006_merge_assets
+Operations to perform:
+  Target specific migration: 0006_merge_assets, from assets
+Running migrations:
+  Rendering model states... DONE
+  Unapplying assets.0007_asset_audit_code_b... OK
+
+$ python manage.py migrate --noinput
+Operations to perform:
+  Apply all migrations: admin, assets, auth, contenttypes, sessions
+Running migrations:
+  Applying assets.0007_asset_audit_code... OK
+
+$ python manage.py makemigrations --check --dry-run
+No changes detected

@@ -1,0 +1,127 @@
+CommandError: Conflicting migrations detected; multiple leaf nodes in the migration graph: (0005_asset_remark, 0005_asset_serial_number in assets).
+To fix them run 'python manage.py makemigrations --merge'
+Merging assets
+  Branch 0005_asset_remark
+    + Add field remark to asset
+  Branch 0005_asset_serial_number
+    + Add field serial_number to asset
+
+Created new merge migration /app/assets/migrations/0006_merge_0005_asset_remark_0005_asset_serial_number.py
+Planned operations:
+contenttypes.0001_initial
+    Create model ContentType
+    Alter unique_together for contenttype (1 constraint(s))
+auth.0001_initial
+    Create model Permission
+    Create model Group
+    Create model User
+admin.0001_initial
+    Create model LogEntry
+admin.0002_logentry_remove_auto_add
+    Alter field action_time on logentry
+admin.0003_logentry_add_action_flag_choices
+    Alter field action_flag on logentry
+assets.0001_initial
+    Create model Department
+    Create model Asset
+assets.0002_asset_location_nullable
+    Add field location to asset
+assets.0003_backfill_asset_location
+    Raw Python operation
+assets.0004_asset_location_not_null
+    Alter field location on asset
+assets.0005_asset_serial_number
+    Add field serial_number to asset
+assets.0005_asset_remark
+    Add field remark to asset
+assets.0006_merge_0005_asset_remark_0005_asset_serial_number
+contenttypes.0002_remove_content_type_name
+    Change Meta options on contenttype
+    Alter field name on contenttype
+    Raw Python operation
+    Remove field name from contenttype
+auth.0002_alter_permission_name_max_length
+    Alter field name on permission
+auth.0003_alter_user_email_max_length
+    Alter field email on user
+auth.0004_alter_user_username_opts
+    Alter field username on user
+auth.0005_alter_user_last_login_null
+    Alter field last_login on user
+auth.0006_require_contenttypes_0002
+auth.0007_alter_validators_add_error_messages
+    Alter field username on user
+auth.0008_alter_user_username_max_length
+    Alter field username on user
+auth.0009_alter_user_last_name_max_length
+    Alter field last_name on user
+auth.0010_alter_group_name_max_length
+    Alter field name on group
+auth.0011_update_proxy_permissions
+    Raw Python operation ->     Update the content_type of prox…
+auth.0012_alter_user_first_name_max_length
+    Alter field first_name on user
+sessions.0001_initial
+    Create model Session
+Operations to perform:
+  Apply all migrations: admin, assets, auth, contenttypes, sessions
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying assets.0001_initial... OK
+  Applying assets.0002_asset_location_nullable... OK
+  Applying assets.0003_backfill_asset_location... OK
+  Applying assets.0004_asset_location_not_null... OK
+  Applying assets.0005_asset_serial_number... OK
+  Applying assets.0005_asset_remark... OK
+  Applying assets.0006_merge_0005_asset_remark_0005_asset_serial_number... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying sessions.0001_initial... OK
+assets
+ [X] 0001_initial
+ [X] 0002_asset_location_nullable
+ [X] 0003_backfill_asset_location
+ [X] 0004_asset_location_not_null
+ [X] 0005_asset_serial_number
+ [X] 0005_asset_remark
+ [X] 0006_merge_0005_asset_remark_0005_asset_serial_number
+No changes detected
+  column_name  
+---------------
+ remark
+ serial_number
+(2 rows)
+
+Planned operations:
+assets.0006_merge_0005_asset_remark_0005_asset_serial_number
+assets.0005_asset_remark
+    Undo Add field remark to asset
+assets.0005_asset_serial_number
+    Undo Add field serial_number to asset
+Operations to perform:
+  Target specific migration: 0004_asset_location_not_null, from assets
+Running migrations:
+  Rendering model states... DONE
+  Unapplying assets.0006_merge_0005_asset_remark_0005_asset_serial_number... OK
+  Unapplying assets.0005_asset_remark... OK
+  Unapplying assets.0005_asset_serial_number... OK
+Operations to perform:
+  Apply all migrations: admin, assets, auth, contenttypes, sessions
+Running migrations:
+  Applying assets.0005_asset_serial_number... OK
+  Applying assets.0005_asset_remark... OK
+  Applying assets.0006_merge_0005_asset_remark_0005_asset_serial_number... OK

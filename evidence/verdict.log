@@ -1,0 +1,13 @@
+PASS CONFIG  精确锁定 12 项，随机凭据、必填校验及服务隔离通过
+PASS DEPLOY  db/web/nginx healthy，首页、健康、API、管理后台、样式、附件拦截和演练路由隔离通过
+PASS MIGRATION  1003 行跨批回填，保留已有位置，两个分支前滚→0004→再前滚通过
+PASS DATA  独立 SQL 对照 59 条随机资产，验证更新、筛选、50 条分页、详情、统计和重复播种
+PASS MEDIA  真实会话读取随机附件，匿名重定向，直连内部路径 404
+PASS LOAD  72 请求 / 12 并发全部 200，p95=0.052s，ID 唯一且跨层关联，峰值预算 12/47，池上限 0，复用 60s，实际超时(ms) {'idle_in_transaction_session_timeout': 10000, 'lock_timeout': 3000, 'statement_timeout': 15000}
+PASS LOCK  独占锁阻塞 3.01s 得到带 Retry-After 的 503，探针存活，解除后 200
+PASS SATURATION  实占 47 个普通名额，livez 200，healthz/API 503，监控 CRIT/2，冒烟拒绝，管理通道可用，释放恢复 200
+PASS UPSTREAM  上游停服 502 与日志 ID 一致，web 变更 IP 后原代理自动恢复
+PASS ROLLBACK  动态添加可逆迁移，升级、代码回退、再升级、代码与结构回退，原资产保留
+PASS RESTORE  备份后删除随机资产，恢复后全行摘要一致，服务健康
+PASS HYGIENE  镜像非 root，无 .env，三项随机凭据未出现在镜像配置、历史、日志及查询统计，冒烟通过
+RESULT PASS  12/12

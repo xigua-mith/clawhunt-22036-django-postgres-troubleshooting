@@ -1,0 +1,16 @@
+Found 9 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+{"ts": "2026-12-31T06:51:02.165+00:00", "level": "WARNING", "logger": "django.request", "msg": "Not Found: /api/assets/9999999/", "pid": 1, "request_id": "-", "status_code": 404}
+{"ts": "2026-12-31T06:51:02.166+00:00", "level": "WARNING", "logger": "django.request", "msg": "Method Not Allowed (POST): /api/stats/", "pid": 1, "request_id": "75669d8dd49d4ae287bb776c264d054b", "status_code": 405}
+..{"ts": "2026-12-31T06:51:02.195+00:00", "level": "WARNING", "logger": "django.request", "msg": "Not Found: /media/assets/../../etc/passwd", "pid": 1, "request_id": "-", "status_code": 404}
+...{"ts": "2026-12-31T06:51:02.216+00:00", "level": "ERROR", "logger": "ops", "msg": "healthz 数据库检查失败: down", "pid": 1, "request_id": "45c1ef32bf12401d85d2e1ca72737a8a", "event": "healthz_db_failed"}
+{"ts": "2026-12-31T06:51:02.216+00:00", "level": "ERROR", "logger": "django.request", "msg": "Service Unavailable: /healthz", "pid": 1, "request_id": "-", "status_code": 503}
+.{"ts": "2026-12-31T06:51:02.218+00:00", "level": "ERROR", "logger": "ops", "msg": "数据库不可用: too many clients", "pid": 1, "request_id": "bbfc12c2365e447699027c0ec8bf6718", "status_code": 503, "path": "/api/assets/", "method": "GET", "event": "db_unavailable", "exception": "Traceback (most recent call last):\n  File \"/venv/lib/python3.12/site-packages/django/core/handlers/base.py\", line 197, in _get_response\n    response = wrapped_callback(request, *callback_args, **callback_kwargs)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/venv/lib/python3.12/site-packages/django/views/decorators/http.py\", line 64, in inner\n    return func(request, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/assets/views.py\", line 41, in asset_list\n    queryset = Asset.objects.select_related(\"department\")\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/unittest/mock.py\", line 1139, in __call__\n    return self._mock_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/unittest/mock.py\", line 1143, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/unittest/mock.py\", line 1198, in _execute_mock_call\n    raise effect\ndjango.db.utils.OperationalError: too many clients"}
+{"ts": "2026-12-31T06:51:02.219+00:00", "level": "ERROR", "logger": "django.request", "msg": "Service Unavailable: /api/assets/", "pid": 1, "request_id": "-", "status_code": 503}
+...
+----------------------------------------------------------------------
+Ran 9 tests in 0.072s
+
+OK
+Destroying test database for alias 'default'...

@@ -1,0 +1,57 @@
+演练：10-worker-killed-502    时间：2026-12-31 06:32:55 +0000    镜像：b5-web:proof
+
+######## 修复前：sync worker，timeout=5s
+
+A. 阻塞在 C 扩展里 8s：SIGABRT 无法被处理，随后被 SIGKILL，连接中断 → 502
+
+$ load.py http://nginx/drill/cpu?s=8 --expect 502
+请求 1 并发 1 | 状态码 502:1 | p50 6.93s p95 6.93s 最大 6.93s | 总耗时 6.9s
+
+B. 阻塞在 Python 代码里 8s：SIGABRT 能被处理，Gunicorn 返回 500
+
+$ load.py http://nginx/drill/sleep?s=8 --expect 500
+请求 1 并发 1 | 状态码 500:1 | p50 5.61s p95 5.61s 最大 5.61s | 总耗时 5.6s
+
+$ docker compose logs web | grep -E "WORKER TIMEOUT|SIGKILL"
+{"ts": "2026-12-31T06:33:07.308+00:00", "level": "CRITICAL", "logger": "gunicorn.error", "msg": "WORKER TIMEOUT (pid:7)", "pid": 1, "request_id": "-"}
+{"ts": "2026-12-31T06:33:08.310+00:00", "level": "ERROR", "logger": "gunicorn.error", "msg": "Worker (pid:7) was sent SIGKILL! Perhaps out of memory?", "pid": 1, "request_id": "-"}
+{"ts": "2026-12-31T06:33:14.356+00:00", "level": "CRITICAL", "logger": "gunicorn.error", "msg": "WORKER TIMEOUT (pid:14)", "pid": 1, "request_id": "-"}
+
+$ docker compose logs nginx | grep -E "prematurely"
+2026/12/31 06:33:08 [error] 31#31: *3 upstream prematurely closed connection while reading response header from upstream, client: 172.19.0.5, server: , request: "GET /drill/cpu?s=8 HTTP/1.1", upstream: "http://172.19.0.3:8000/drill/cpu?s=8", host: "nginx"
+
+$ docker compose logs nginx | grep -E ""uri":"/drill/(cpu|sleep)""
+{"ts":"2026-12-31T06:33:08+00:00","logger":"nginx.access","request_id":"7abd45c0f173a21450a13b2e0a3f8747","client":"172.19.0.5","method":"GET","uri":"/drill/cpu","status":502,"request_time":6.912,"upstream_addr":"172.19.0.3:8000","upstream_status":"502","upstream_connect_time":"0.000","upstream_response_time":"6.912"}
+{"ts":"2026-12-31T06:33:14+00:00","logger":"nginx.access","request_id":"6d0dbf163fa6d9b8b3c96a0402509703","client":"172.19.0.5","method":"GET","uri":"/drill/sleep","status":500,"request_time":5.601,"upstream_addr":"172.19.0.3:8000","upstream_status":"500","upstream_connect_time":"0.000","upstream_response_time":"5.600"}
+
+######## 修复后：交付配置（gthread，timeout=30s，statement_timeout=15s）
+
+$ load.py http://nginx/drill/cpu?s=8
+请求 1 并发 1 | 状态码 200:1 | p50 8.23s p95 8.23s 最大 8.23s | 总耗时 8.2s
+
+$ load.py http://nginx/drill/sleep?s=8
+请求 1 并发 1 | 状态码 200:1 | p50 8.02s p95 8.02s 最大 8.02s | 总耗时 8.0s
+
+慢 SQL 20s：应在 15s 被数据库取消，返回可定位的 503
+
+$ load.py http://nginx/drill/sql?s=20 --expect 503
+请求 1 并发 1 | 状态码 503:1 | p50 15.02s p95 15.02s 最大 15.02s | 总耗时 15.0s
+
+$ docker compose logs web | grep -E "db_unavailable"
+{"ts": "2026-12-31T06:33:51.787+00:00", "level": "ERROR", "logger": "ops", "msg": "数据库不可用: canceling statement due to statement timeout", "pid": 9, "request_id": "7f5151b06c60abef44569d73e85f377c", "status_code": 503, "path": "/drill/sql", "method": "GET", "event": "db_unavailable", "exception": "Traceback (most recent call last):\n  File \"/venv/lib/python3.12/site-packages/django/db/backends/utils.py\",
+nginx 日志中匹配 ""status":502" 的行数：0
+
+######## 无法靠配置消除的情形：模拟 worker 被 SIGKILL 终止。验证能定位、能自愈
+
+$ load.py http://nginx/drill/crash --expect 502
+请求 1 并发 1 | 状态码 502:1 | p50 0.02s p95 0.02s 最大 0.02s | 总耗时 0.0s
+
+$ docker compose logs web | grep -E "SIGKILL|Booting worker"
+{"ts": "2026-12-31T06:33:52.303+00:00", "level": "ERROR", "logger": "gunicorn.error", "msg": "Worker (pid:9) was sent SIGKILL! Perhaps out of memory?", "pid": 1, "request_id": "-"}
+{"ts": "2026-12-31T06:33:52.305+00:00", "level": "INFO", "logger": "gunicorn.error", "msg": "Booting worker with pid: 32", "pid": 32, "request_id": "-"}
+
+$ docker compose logs nginx | grep -E ""status":502"
+{"ts":"2026-12-31T06:33:52+00:00","logger":"nginx.access","request_id":"755869073de9f55f3fa60ac464386de5","client":"172.19.0.5","method":"GET","uri":"/drill/crash","status":502,"request_time":0.003,"upstream_addr":"172.19.0.3:8000","upstream_status":"502","upstream_connect_time":"0.000","upstream_response_time":"0.003"}
+
+$ load.py http://nginx/healthz -n 20 -c 4
+请求 20 并发 4 | 状态码 200:20 | p50 0.00s p95 0.03s 最大 0.03s | 总耗时 0.0s
